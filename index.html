@@ -63,6 +63,7 @@ h3{font:700 19px/1.3 Manrope,sans-serif;margin:0 0 6px}
 .plate img{width:100%;height:auto}
 .legend{list-style:none;margin:0;padding:0;border-top:1px solid rgba(242,239,231,.18)}
 .legend li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid rgba(242,239,231,.18);font-size:16px}
+.legend li.ex{color:rgba(242,239,231,.72)}.legend li.ex i{background:#77736B}
 .legend i{font-style:normal;width:32px;height:32px;border-radius:50%;background:#2F7A4A;color:#fff;display:grid;place-items:center;font-size:14px;font-weight:700}
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:48px}
 .card{cursor:zoom-in}
@@ -105,7 +106,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 <nav id="nav"><a class="brand" href="#top">Агробиостанция</a><div class="links"><a href="#concept">Концепция</a><a href="#genplan">Генплан</a><a href="#objects">Объекты</a><a href="#building">Здание</a><a href="#engineering">Инженерия</a><a href="#gallery">Галерея</a></div><a class="btn" style="min-height:40px;padding:8px 18px;font-size:14px" href="tour/" target="_blank" rel="noopener">3D-тур</a></nav>
 
 <header class="hero" id="top">
-  <img src="img/entrance.jpg" alt="Въезд на агробиостанцию: ворота с вывеской, хозяйственный двор и постройки">
+  <img src="img/gate.jpg" alt="Ворота агробиостанции с вывеской; за ними двор, здания и существующая времянка">
   <div class="in wrap">
     <h1 class="serif">Агробиостанция</h1>
     <p>Учебно-научная база для полевой практики, испытаний культур и лабораторных работ — на одной территории.</p>
@@ -134,18 +135,22 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
     <div class="rv">
       <p class="eyebrow">Генеральный план</p>
       <h2 class="serif">Всё — на одной территории</h2>
-      <p class="muted" style="margin:0 0 28px">Въезд с северной дороги. Хозяйственный двор и здания — в северной части, участки и поле — к югу. По периметру — лесополосы, защищающие от преобладающих ветров СЗ/СВ.</p>
+      <p class="muted" style="margin:0 0 28px">Въезд с северной дороги — между торговым домом «Мұқаншы» и футбольным полем. Сразу за воротами стоят существующие ангар и времянка; они сохраняются и в проект не входят. Здания станции — в северной части, артезианская скважина — в центре участка, участки и поле — к югу. По периметру — лесополосы, защищающие от преобладающих ветров СЗ/СВ.</p>
       <ul class="legend">
         <li><i>1</i><span>Лабораторно-производственное помещение, 120 м²</span></li>
         <li><i>2</i><span>Складское помещение (гараж)</span></li>
         <li><i>3</i><span>Теплица</span></li>
-        <li><i>4</i><span>Скважина и резервуар для орошения</span></li>
+        <li><i>4</i><span>Артезианская скважина (350 м) и резервуар</span></li>
         <li><i>5</i><span>Септик и био-туалетная система</span></li>
         <li><i>6</i><span>Связь: оптоволокно / 4G</span></li>
         <li><i>7</i><span>Электроснабжение от линии электропередач</span></li>
         <li><i>8</i><span>Экспериментальный участок</span></li>
         <li><i>9</i><span>Питомник</span></li>
         <li><i>10</i><span>Производственное поле</span></li>
+        <li class="ex"><i>А</i><span>Торговый дом «Мұқаншы» (существующий, за участком)</span></li>
+        <li class="ex"><i>Б</i><span>Футбольное поле (существующее, за участком)</span></li>
+        <li class="ex"><i>В</i><span>Ангар (существующий, не входит в проект)</span></li>
+        <li class="ex"><i>Г</i><span>Времянка (существующая, не входит в проект)</span></li>
       </ul>
     </div>
   </div>
@@ -157,8 +162,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
     <div class="cards">
       <div class="card rv" data-src="img/building.jpg"><div class="ph"><img src="img/building.jpg" alt="Лабораторно-производственное помещение со входом и вывеской" loading="lazy"></div><div class="t"><h3>Лабораторно-производственное помещение</h3><p>Лаборатории, климатические камеры, холодная зона хранения, офис и учебный класс</p></div></div>
       <div class="card rv" data-src="img/ghin.jpg"><div class="ph"><img src="img/ghin.jpg" alt="Внутри арочной теплицы: ряды растений и центральная дорожка" loading="lazy"></div><div class="t"><h3>Теплица</h3><p>Арочная, из поликарбоната; орошение от скважины и резервуара</p></div></div>
-      <div class="card rv" data-src="img/well.jpg"><div class="ph"><img src="img/well.jpg" alt="Скважина с водонапорным резервуаром рядом с теплицей" loading="lazy"></div><div class="t"><h3>Скважина и резервуар</h3><p>Вода для орошения теплицы и участков</p></div></div>
-      <div class="card rv" data-src="img/yard.jpg"><div class="ph"><img src="img/yard.jpg" alt="Хозяйственный двор сверху: склад-гараж, техника, резервуар" loading="lazy"></div><div class="t"><h3>Склад-гараж и техника</h3><p>Минитрактор с сеялкой и уборочным модулем, автомобиль «Газель»</p></div></div>
+      <div class="card rv" data-src="img/well.jpg"><div class="ph"><img src="img/well.jpg" alt="Артезианская скважина глубиной 350 м с оголовком и резервуаром" loading="lazy"></div><div class="t"><h3>Артезианская скважина</h3><p>Глубина 350 м, вода выходит самоизливом. Орошение теплицы и участков</p></div></div>
+      <div class="card rv" data-src="img/yard.jpg"><div class="ph"><img src="img/yard.jpg" alt="Двор сверху: лабораторное здание, склад-гараж, существующий ангар" loading="lazy"></div><div class="t"><h3>Склад-гараж и техника</h3><p>Минитрактор с сеялкой и уборочным модулем, автомобиль «Газель»</p></div></div>
       <div class="card rv" data-src="img/fields.jpg"><div class="ph"><img src="img/fields.jpg" alt="Вид сверху: экспериментальный участок, питомник и производственное поле" loading="lazy"></div><div class="t"><h3>Экспериментальный участок и поле</h3><p>Делянки для полевых испытаний культур и производственные посевы</p></div></div>
       <div class="card rv" data-src="img/nursery.jpg"><div class="ph"><img src="img/nursery.jpg" alt="Аллея питомника" loading="lazy"></div><div class="t"><h3>Питомник</h3><p>Саженцы деревьев и декоративные кустарники</p></div></div>
     </div>
@@ -214,7 +219,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 
 <script>
 {
-const G=[['img/entrance.jpg','Въезд с северной дороги'],['img/building.jpg','Лабораторно-производственное помещение'],['img/yard.jpg','Хозяйственный двор и склад-гараж'],['img/well.jpg','Скважина, резервуар и теплица'],['img/ghin.jpg','Внутри теплицы'],['img/nursery.jpg','Питомник'],['img/fields.jpg','Экспериментальный участок и поле'],['img/hero.jpg','Вид с высоты']];
+const G=[['img/entrance.jpg','Въезд с северной дороги: слева торговый дом «Мұқаншы», справа футбольное поле'],['img/gate.jpg','Ворота агробиостанции'],['img/building.jpg','Лабораторно-производственное помещение'],['img/yard.jpg','Хозяйственный двор и склад-гараж'],['img/well.jpg','Артезианская скважина, 350 м'],['img/ghin.jpg','Внутри теплицы'],['img/nursery.jpg','Питомник'],['img/fields.jpg','Экспериментальный участок и поле'],['img/hero.jpg','Вид с высоты']];
 const gal=document.getElementById('gal');
 G.forEach(([s,c])=>{const f=document.createElement('figure');const i=document.createElement('img');i.src=s;i.alt=c;i.loading='lazy';const cap=document.createElement('figcaption');cap.textContent=c;f.append(i,cap);f.dataset.src=s;gal.appendChild(f)});
 const step=d=>{const f=gal.querySelector('figure');gal.scrollBy({left:d*(f.getBoundingClientRect().width+20),behavior:'smooth'})};

@@ -55,7 +55,7 @@ kbd{background:rgba(255,255,255,.16);border-radius:4px;padding:1px 6px;font:600 
 </head><body>
 <canvas id="c" tabindex="0"></canvas>
 <div id="vig"></div><div id="cross"></div>
-<div id="top" class="hud"><b>Агробиостанция</b><span>участок по карте · ≈4,2 га</span></div>
+<div id="top" class="hud"><b>Агробиостанция</b><span>участок по спутниковой карте</span></div>
 <div id="tools" class="hud">
   <button id="bMode" title="F">Режим: ходьба</button>
   <select id="sTp" aria-label="Перейти к"><option value="">Перейти к…</option></select>
@@ -84,6 +84,7 @@ kbd{background:rgba(255,255,255,.16);border-radius:4px;padding:1px 6px;font:600 
 import * as THREE from 'three';
 import {Sky} from 'three/addons/objects/Sky.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 {
 const $=id=>document.getElementById(id);
 const status=t=>{$('status').textContent=t};
@@ -91,7 +92,7 @@ const tick=()=>new Promise(r=>setTimeout(r,16));
 
 // ---------- plan mapping (image px -> metres)
 // plot metres from the satellite outline: x 0..135 (west→east), z 0..311 (north→south) ≈ 4.2 ha
-const X=x=>x-67.5,Z=z=>z-155.5,PX=x=>x+67.5,PZ=z=>z+155.5;
+const X=x=>x-72,Z=z=>z-172,PX=x=>x+72,PZ=z=>z+172;
 const R=(a,b,c,d)=>({x1:X(a),z1:Z(b),x2:X(c),z2:Z(d),w:c-a,d:d-b,x:X((a+c)/2),z:Z((b+d)/2)});
 let seed=12345;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;const rr=(a,b)=>a+(b-a)*rnd();const pick=a=>a[(rnd()*a.length)|0];
 const tint=(h,dh=.01,ds=.05,dl=.05)=>new THREE.Color(h).offsetHSL(rr(-dh,dh),rr(-ds,ds),rr(-dl,dl));
@@ -255,12 +256,12 @@ async function build(){
   status('Укладываю участок и дороги…');await tick();
   const gg=uvM(new THREE.PlaneGeometry(12000,12000),12000,12000);gg.rotateX(-Math.PI/2);mesh(gg,M.dry,0,0,0,0,false);
   flat(R(196,-1500,2600,2600),M.steppe,.004,false);
-  const PLOT=R(0,0,135,311);flat(PLOT,M.grass,.008,false);lawnR.push(PLOT);
+  const PLOT=R(29,42,115,303);flat(PLOT,M.grass,.008,false);lawnR.push(PLOT);
   const asph=(r,i)=>{const hz=r.w>r.d;flat({...r,w:r.w+(hz?0:2.4),d:r.d+(hz?2.4:0)},M.grav,.018+i*.0005);flat(r,M.asph,.03+i*.0007)};
-  asph(R(-520,-11,180,-3),0);asph(R(180,-1500,188,2000),1);
-  flat(R(-9,-3,-3,330),M.grav,.026);flat(R(140,-3,146,330),M.grav,.027);flat(R(44,-3,52,0),M.grav,.028);
-  flat(R(44,0,52,42),M.conc,.032);flat(R(6,6,131,92),M.grav,.02);flat(R(14,15,43,33),M.conc,.024);flat(R(52,28,82,40),M.conc,.025);
-  flat(R(4,92,131,100),M.grav,.022);flat(R(4,160,131,166),M.grav,.023);flat(R(64,166,72,220),M.grav,.024);flat(R(4,220,131,226),M.grav,.025);flat(R(66,226,70,306),M.soil,.026);
+  asph(R(-520,2,180,9),0);asph(R(180,-1500,188,2000),1);
+  flat(R(21,9,29,330),M.grav,.026);flat(R(116,9,122,330),M.grav,.027);flat(R(84,9.2,122,14),M.asph,.028);
+  flat(R(82,9,90,42),M.asph,.032);flat(R(82,42,90,100),M.conc,.033);flat(R(31,44,113,103),M.grav,.02);flat(R(63,67,84,81),M.conc,.024);flat(R(87,96,113,105),M.conc,.025);
+  flat(R(31,103,113,106),M.grav,.022);flat(R(31,176,113,180),M.grav,.023);flat(R(68,180,76,226),M.grav,.024);flat(R(31,226,113,230),M.grav,.025);flat(R(70,230,74,300),M.soil,.026);flat(R(52,157,74,174),M.grav,.021);
 
   // ---------- crops
   status('Высаживаю культуры…');await tick();
@@ -278,10 +279,10 @@ float hh=position.y*position.y;float ww=sin(uTime*1.6+ip.x*.13+ip.y*.09)*.6+sin(
   // experimental plots 4x3
   const CROPS=[['Пшеница','#c8bf6c',.85],['Ячмень','#d0c47e',.75],['Кукуруза','#86b24c',1.8],['Картофель','#6f9e44',.5],['Люцерна','#8cba5a',.45],['Соя','#89b44c',.6],['Подсолнечник','#7aa846',1.6],['Гречиха','#b0c474',.6],['Овёс','#bcb872',.8],['Нут','#93b55a',.45],['Рапс','#cfc75a',.9],['Сахарная свёкла','#5f9440',.45]];
   const signs=[];
-  for(let row=0;row<2;row++)for(let c=0;c<4;c++){const x1=6+c*31,z1=102+row*29,r=R(x1,z1,x1+28,z1+26),[nm,col,h]=CROPS[row*4+c];flat(r,M.soil,.02);rowsZ({x1:r.x1+.5,x2:r.x2-.5,z1:r.z1+.5,z2:r.z2-.5},.7,.5,.75,h,col,.15);signs.push([`Участок ${row*4+c+1}`,nm,x1+3,z1-.6,0])}
+  for(let row=0;row<2;row++)for(let c=0;c<4;c++){const x1=66+c*8.6,z1=107+row*25,r=R(x1,z1,x1+7.6,z1+23),[nm,col,h]=CROPS[row*4+c];flat(r,M.soil,.02);rowsZ({x1:r.x1+.5,x2:r.x2-.5,z1:r.z1+.5,z2:r.z2-.5},.7,.5,.75,h,col,.15);signs.push([`Участок ${row*4+c+1}`,nm,x1+3,z1-.6,0])}
   // production field
-  rowsZ(R(6,228,66,305),.9,.6,1,.85,'#c6bb6a');rowsZ(R(70,228,129,305),.9,.6,1,.6,'#8cba5a');
-  [R(6,228,66,305),R(70,228,129,305)].forEach(r=>flat(r,M.field,.015));
+  rowsZ(R(31,232,70,300),.9,.6,1,.85,'#c6bb6a');rowsZ(R(74,232,113,300),.9,.6,1,.6,'#8cba5a');
+  [R(31,232,70,300),R(74,232,113,300)].forEach(r=>flat(r,M.field,.015));
 
   // ---------- buildings
   status('Строю здания…');await tick();
@@ -298,12 +299,12 @@ float hh=position.y*position.y;float ww=sin(uTime*1.6+ip.x*.13+ip.y*.09)*.6+sin(
     piece(cur,L,0,h)}
 
   // ===== Laboratory-production building (120 m²: 15 × 8 m)
-  {const x0=20,x1=35,z0=20,z1=28,H=3,t=.25,ti=.12,cz0=23.2,cz1=24.8,xs=[20,23.75,27.5,31.25,35];
+  {const x0=66,x1=81,z0=70,z1=78,H=3,t=.25,ti=.12,cz0=73.2,cz1=74.8,xs=[66,69.75,73.5,77.25,81];
     const north=['Лаборатория','Зона хранения экспериментального материала и инструментов (холодная зона)','Климатические камеры и зона обработки исследуемого материала','Офис'];
     const south=['Жилое помещение','Лаборатория','Зал заседаний / учебный класс','Офис – ресепшен'];
     const short={1:['Зона хранения','холодная зона'],2:['Климатические','камеры']};
-    const fl=uvM(new THREE.PlaneGeometry(15,8),15,8);fl.rotateX(-Math.PI/2);mesh(fl,M.tiles,X(27.5),.05,Z(24),0,false);hard.push([X(x0)-.5,Z(z0)-.5,X(x1)+.5,Z(z1)+.5]);
-    [[15.5,.35,.12,27.5,z0-.07],[15.5,.35,.12,27.5,z1+.07]].forEach(([w,h,d,x,z])=>put(w,h,d,M.plinth,x,h/2,z));[[x0-.07],[x1+.07]].forEach(([x])=>put(.12,.35,8.3,M.plinth,x,.175,24));
+    const fl=uvM(new THREE.PlaneGeometry(15,8),15,8);fl.rotateX(-Math.PI/2);mesh(fl,M.tiles,X(73.5),.05,Z(74),0,false);hard.push([X(x0)-.5,Z(z0)-.5,X(x1)+.5,Z(z1)+.5]);
+    [[15.5,.35,.12,73.5,z0-.07],[15.5,.35,.12,73.5,z1+.07]].forEach(([w,h,d,x,z])=>put(w,h,d,M.plinth,x,h/2,z));[[x0-.07],[x1+.07]].forEach(([x])=>put(.12,.35,8.3,M.plinth,x,.175,74));
     const win=(c,from)=>({a:c-from-.75,b:c-from+.75,y0:.9,y1:2.2});
     const rc=i=>(xs[i]+xs[i+1])/2;
     wall(x0,z0,x1,z0,H,t,M.plasterExt,[0,1,2,3].map(i=>win(rc(i),x0)));
@@ -315,19 +316,19 @@ float hh=position.y*position.y;float ww=sin(uTime*1.6+ip.x*.13+ip.y*.09)*.6+sin(
     for(let i=1;i<4;i++){wall(xs[i],z0,xs[i],cz0,H,ti,M.plaster);wall(xs[i],cz1,xs[i],z1,H,ti,M.plaster)}
     // open door leaves
     [0,1,2,3].forEach(i=>{put(.95,2.05,.04,M.wood,rc(i)+.5-.02,1.03,cz0-.48,Math.PI/2);if(i<3)put(.95,2.05,.04,M.wood,rc(i)+.5-.02,1.03,cz1+.48,Math.PI/2)});
-    put(1.1,2.25,.05,M.win,x1+.55,1.13,24-.6,Math.PI/2*0);
+    put(1.1,2.25,.05,M.win,x1+.55,1.13,74-.6,Math.PI/2*0);
     // ceiling, lamps
-    const ce=new THREE.PlaneGeometry(15,8);ce.rotateX(Math.PI/2);mesh(ce,M.whiteF,X(27.5),H,Z(24),0,true);
-    for(let i=0;i<4;i++){put(1.2,.03,.6,M.lamp,rc(i),H-.02,(z0+cz0)/2,0,false);put(1.2,.03,.6,M.lamp,rc(i),H-.02,(cz1+z1)/2,0,false);put(.6,.03,.6,M.lamp,rc(i),H-.02,24,0,false)}
+    const ce=new THREE.PlaneGeometry(15,8);ce.rotateX(Math.PI/2);mesh(ce,M.whiteF,X(73.5),H,Z(74),0,true);
+    for(let i=0;i<4;i++){put(1.2,.03,.6,M.lamp,rc(i),H-.02,(z0+cz0)/2,0,false);put(1.2,.03,.6,M.lamp,rc(i),H-.02,(cz1+z1)/2,0,false);put(.6,.03,.6,M.lamp,rc(i),H-.02,74,0,false)}
     // gable roof along x
     const run=4.5,rise=1.7,len=Math.hypot(run,rise),ang=Math.atan2(rise,run),rf=roofC(0x3f6a58);
-    [1,-1].forEach(s=>{const m=mesh(boxM(16.2,.12,len+.1),rf,X(27.5),H+rise/2+.05,Z(24+s*run/2));m.rotation.x=s*ang});
-    put(16.2,.12,.25,M.steel,27.5,H+rise+.07,24);
+    [1,-1].forEach(s=>{const m=mesh(boxM(16.2,.12,len+.1),rf,X(73.5),H+rise/2+.05,Z(74+s*run/2));m.rotation.x=s*ang});
+    put(16.2,.12,.25,M.steel,73.5,H+rise+.07,74);
     const gs=new THREE.Shape();gs.moveTo(-4,0);gs.lineTo(4,0);gs.lineTo(0,rise*4/4.5);const gG=new THREE.ShapeGeometry(gs);uvM(gG,1,1);const gm=M.plasterExt.clone();gm.side=THREE.DoubleSide;
-    [x0,x1].forEach(x=>mesh(gG,gm,X(x),H,Z(24),Math.PI/2));
+    [x0,x1].forEach(x=>mesh(gG,gm,X(x),H,Z(74),Math.PI/2));
     // porch
-    put(2.6,.12,2.2,M.whiteF,x1+1.1,2.6,24);[-.9,.9].forEach(o=>put(.1,2.6,.1,M.steel,x1+2.1,1.3,24+o));put(2.2,.15,2.6,M.plinth,x1+1.1,.07,24);
-    {const t=textTex(['АГРОБИОСТАНЦИЯ','лабораторно-производственное помещение · 120 м²'],1024,200,'#1f5a35','#fff',58);const p=mesh(new THREE.PlaneGeometry(5.2,1),new THREE.MeshStandardMaterial({map:t,roughness:.5}),X(x1+.14),3.55,Z(24),Math.PI/2,false)}
+    put(2.6,.12,2.2,M.whiteF,x1+1.1,2.6,74);[-.9,.9].forEach(o=>put(.1,2.6,.1,M.steel,x1+2.1,1.3,74+o));put(2.2,.15,2.6,M.plinth,x1+1.1,.07,74);
+    {const t=textTex(['АГРОБИОСТАНЦИЯ','лабораторно-производственное помещение · 120 м²'],1024,200,'#1f5a35','#fff',58);const p=mesh(new THREE.PlaneGeometry(5.2,1),new THREE.MeshStandardMaterial({map:t,roughness:.5}),X(x1+.14),3.55,Z(74),Math.PI/2,false)}
     // door signs
     const ds=(txt,x,z,ry)=>{const t=textTex(txt,512,128,'#f4f4f0','#1f3a2c',54);mesh(new THREE.PlaneGeometry(1.1,.27),new THREE.MeshStandardMaterial({map:t,roughness:.6}),X(x),2.45,Z(z),ry,false)};
     north.forEach((n,i)=>ds(short[i]||[n],rc(i),cz0+.07,0));south.forEach((n,i)=>ds([n.replace(' / учебный класс','')],rc(i),cz1-.07,Math.PI));
@@ -348,7 +349,7 @@ float hh=position.y*position.y;float ww=sin(uTime*1.6+ip.x*.13+ip.y*.09)*.6+sin(
   }
 
   // ===== Warehouse / garage 24 × 12
-  {const r=R(55,16,79,28),L=24,D=12,E=5,RI=1.6,g=new THREE.Group();g.position.set(r.x,0,r.z);scene.add(g);
+  {const r=R(89,84,113,96),L=24,D=12,E=5,RI=1.6,g=new THREE.Group();g.position.set(r.x,0,r.z);scene.add(g);
     mesh(boxM(L,E,D),M.metalWall,0,E/2,0,0,true,g);mesh(boxM(L+.2,.8,D+.2),M.plinth,0,.4,0,0,true,g);
     const run=D/2,len=Math.hypot(run,RI),ang=Math.atan2(RI,run),rf=roofC(0x7b8288);
     [1,-1].forEach(s=>{const m=mesh(boxM(L+1,.15,len+.6),rf,0,E+RI/2,s*run/2,0,true,g);m.rotation.x=s*ang});
@@ -359,7 +360,7 @@ float hh=position.y*position.y;float ww=sin(uTime*1.6+ip.x*.13+ip.y*.09)*.6+sin(
     col(r.x1,r.z1,r.x2,r.z2)}
 
   // ===== Greenhouse (arched polycarbonate, 9 × 36 m)
-  {const cx=122.5,za=28,zb=64,L=36,rad=4.5,hh=4.2,sy=hh/rad,zc=(za+zb)/2;
+  {const cx=107.5,za=112,zb=148,L=36,rad=4.5,hh=4.2,sy=hh/rad,zc=(za+zb)/2;
     const skin=new THREE.CylinderGeometry(rad,rad,L,36,1,true,Math.PI/2,Math.PI);skin.rotateX(Math.PI/2);skin.scale(1,sy,1);const sk=mesh(skin,M.polyc,X(cx),0,Z(zc),0,false);sk.renderOrder=2;
     const half=(hole)=>{const s=new THREE.Shape();for(let i=0;i<=32;i++){const th=Math.PI*i/32;const px=rad*Math.cos(th),py=hh*Math.sin(th);i?s.lineTo(px,py):s.moveTo(px,py)}s.lineTo(rad,0);if(hole){const h=new THREE.Path();h.moveTo(-.85,0.01);h.lineTo(.85,0.01);h.lineTo(.85,2.1);h.lineTo(-.85,2.1);h.lineTo(-.85,0.01);s.holes.push(h)}return new THREE.ShapeGeometry(s)};
     [[za,false],[zb,true]].forEach(([z,h])=>{const m=mesh(half(h),M.polyc,X(cx),0,Z(z),0,false);m.renderOrder=2});
@@ -373,24 +374,24 @@ float hh=position.y*position.y;float ww=sin(uTime*1.6+ip.x*.13+ip.y*.09)*.6+sin(
     ROOMS.push([X(cx-4.3),Z(za),X(cx+4.3),Z(zb),'Теплица']);hard.push([X(cx-4.6),Z(za-.3),X(cx+4.6),Z(zb+.3)])}
 
   // ===== Well + water tank
-  {const tx=100,tz=44;put(2,2.2,2,M.metalWall,94,1.1,40);put(2.2,.1,2.2,M.steel,94,2.25,40);put(.8,1.9,.04,M.door,94,.95,41.02);col(X(93),Z(39),X(95),Z(41));
+  {const tx=66,tz=165;put(2.6,.25,2.6,M.plinth,60,.12,165);mesh(new THREE.CylinderGeometry(.17,.17,1.2,16),M.steel,X(60),.85,Z(165));put(.6,.14,.6,M.steel,60,1.45,165);mesh(new THREE.TorusGeometry(.22,.03,8,20),M.blue,X(60.45),1.1,Z(165)).rotation.y=Math.PI/2;mesh(new THREE.CylinderGeometry(.08,.08,.5,10).rotateZ(Math.PI/2),M.steel,X(60.3),1.1,Z(165));[[58.6,163.6],[61.4,163.6],[58.6,166.4],[61.4,166.4]].forEach(([a,b])=>put(.06,1.1,.06,M.steel,a,.55,b));put(2.8,.05,.05,M.steel,60,1.1,163.6);put(2.8,.05,.05,M.steel,60,1.1,166.4);put(.05,.05,2.8,M.steel,58.6,1.1,165);put(.05,.05,2.8,M.steel,61.4,1.1,165);col(X(58.5),Z(163.5),X(61.5),Z(166.5));
     [[-1.1,-1.1],[1.1,-1.1],[-1.1,1.1],[1.1,1.1]].forEach(([a,b])=>{put(.16,3.2,.16,M.steel,tx+a,1.6,tz+b);col(X(tx+a-.1),Z(tz+b-.1),X(tx+a+.1),Z(tz+b+.1))});
     put(3,.15,3,M.steel,tx,3.25,tz);mesh(new THREE.CylinderGeometry(1.5,1.5,3.4,28),M.steel,X(tx),5.03,Z(tz));mesh(new THREE.ConeGeometry(1.55,.5,28),M.steel,X(tx),6.98,Z(tz));
     const lad=[cylBetween(V3(X(tx+1.4),0,Z(tz-.25)),V3(X(tx+1.4),6.7,Z(tz-.25)),.025),cylBetween(V3(X(tx+1.4),0,Z(tz+.25)),V3(X(tx+1.4),6.7,Z(tz+.25)),.025)];for(let y=.3;y<6.6;y+=.35)lad.push(cylBetween(V3(X(tx+1.4),y,Z(tz-.25)),V3(X(tx+1.4),y,Z(tz+.25)),.015));
-    const pts=[[tx,3.2,tz],[tx,.12,tz],[118,.12,tz],[118,.12,46]];for(let i=0;i<pts.length-1;i++)lad.push(cylBetween(V3(X(pts[i][0]),pts[i][1],Z(pts[i][2])),V3(X(pts[i+1][0]),pts[i+1][1],Z(pts[i+1][2])),.06));
-    lad.push(cylBetween(V3(X(95),.12,Z(40)),V3(X(tx),.12,Z(tz)),.05));mesh(mergeGeometries(lad),M.steel,0,0,0,0,true);
-    signs.push(['Скважина','резервуар для орошения',90,38.2,0])}
+    const pts=[[tx,3.2,tz],[tx,.12,tz],[107.5,.12,tz],[107.5,.12,148]];for(let i=0;i<pts.length-1;i++)lad.push(cylBetween(V3(X(pts[i][0]),pts[i][1],Z(pts[i][2])),V3(X(pts[i+1][0]),pts[i+1][1],Z(pts[i+1][2])),.06));
+    lad.push(cylBetween(V3(X(60.3),1.1,Z(165)),V3(X(62),.12,Z(165)),.06));lad.push(cylBetween(V3(X(62),.12,Z(165)),V3(X(tx),.12,Z(tz)),.06));mesh(mergeGeometries(lad),M.steel,0,0,0,0,true);
+    signs.push(['Артезианская скважина','глубина 350 м · резервуар',56,161.5,0])}
   // ===== Septic + bio-toilets
-  {[12,13.5].forEach(x=>{put(1.2,2.25,1.2,M.blue,x,1.13,70);put(1.3,.1,1.3,M.whiteF,x,2.3,70);put(.8,1.8,.02,M.whiteF,x,1,70.61)});col(X(11.3),Z(69.3),X(14.2),Z(70.7));
-    mesh(new THREE.CylinderGeometry(1,1,.15,24),M.pole,X(19),.075,Z(76));mesh(new THREE.CylinderGeometry(.35,.35,.05,20),M.steel,X(19),.17,Z(76));signs.push(['Септик','био-туалетная система',16,73.5,0])}
+  {[64,65.5].forEach(x=>{put(1.2,2.25,1.2,M.blue,x,1.13,90);put(1.3,.1,1.3,M.whiteF,x,2.3,90);put(.8,1.8,.02,M.whiteF,x,1,90.61)});col(X(63.3),Z(89.3),X(66.2),Z(90.7));
+    mesh(new THREE.CylinderGeometry(1,1,.15,24),M.pole,X(71),.075,Z(93));mesh(new THREE.CylinderGeometry(.35,.35,.05,20),M.steel,X(71),.17,Z(93));signs.push(['Септик','био-туалетная система',68,87.5,0])}
   // ===== 4G / fibre mast
-  {const mx=8,mz=12,parts=[],H=26,legs=[0,1,2].map(i=>i*Math.PI*2/3+.3);const at=(i,y)=>{const r=1.4-(1.05*y/H);return V3(X(mx)+Math.cos(legs[i])*r,y,Z(mz)+Math.sin(legs[i])*r)};
+  {const mx=34,mz=48,parts=[],H=26,legs=[0,1,2].map(i=>i*Math.PI*2/3+.3);const at=(i,y)=>{const r=1.4-(1.05*y/H);return V3(X(mx)+Math.cos(legs[i])*r,y,Z(mz)+Math.sin(legs[i])*r)};
     for(let i=0;i<3;i++){parts.push(cylBetween(at(i,0),at(i,H),.07,.05));for(let y=0;y<H-.1;y+=2){parts.push(cylBetween(at(i,y),at((i+1)%3,y+2),.02));parts.push(cylBetween(at(i,y+2),at((i+1)%3,y+2),.02))}}
     mesh(mergeGeometries(parts),M.steel,0,0,0,0,true);[0,1,2].forEach(i=>{const a=legs[i]+Math.PI/3;put(.32,1.5,.12,M.whiteF,mx+Math.cos(a)*.55,H-.9,mz+Math.sin(a)*.55,-a+Math.PI/2)});
     mesh(new THREE.CylinderGeometry(.4,.4,.15,20),M.whiteF,X(mx),H-3,Z(mz)+.5).rotation.x=Math.PI/2;put(1,1.6,.6,M.whiteF,mx+2.5,.8,mz+2);col(X(mx-3.5),Z(mz-3.5),X(mx+3.5),Z(mz+3.5));
     signs.push(['Связь 4G','оптоволокно / передача данных',mx+4,mz+4.2,0])}
   // ===== Transformer substation (КТП) at gate
-  {put(2.4,2.3,1.9,M.metalWall,58,1.15,5);put(2.7,.12,2.2,M.steel,58,2.36,5);put(2.8,.2,2.3,M.plinth,58,.1,5);col(X(56.6),Z(3.9),X(59.4),Z(6.1))}
+  {put(2.4,2.3,1.9,M.metalWall,94,1.15,46);put(2.7,.12,2.2,M.steel,94,2.36,46);put(2.8,.2,2.3,M.plinth,94,.1,46);col(X(92.6),Z(44.9),X(95.4),Z(47.1))}
 
   // ===== Vehicles
   status('Ставлю технику…');await tick();
@@ -400,29 +401,29 @@ float hh=position.y*position.y;float ww=sin(uTime*1.6+ip.x*.13+ip.y*.09)*.6+sin(
   const grp=(px,pz,deg)=>{const g=new THREE.Group();g.position.set(X(px),0,Z(pz));g.rotation.y=THREE.MathUtils.degToRad(deg);scene.add(g);return g};
   const colG=g=>{g.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(g);col(bb.min.x,bb.min.z,bb.max.x,bb.max.z)};
   {// ГАЗель (бортовая с тентом)
-    const g=grp(40,44,90),w=paint(0xf2f2f0),tent=new THREE.MeshStandardMaterial({color:0x3e5f86,roughness:.85});
+    const g=grp(92,100.5,0),w=paint(0xf2f2f0),tent=new THREE.MeshStandardMaterial({color:0x3e5f86,roughness:.85});
     mesh(new THREE.BoxGeometry(5.8,.3,1.9),M.dark,-.2,.75,0,0,true,g);mesh(new THREE.BoxGeometry(.75,.75,1.95),w,2.6,1.05,0,0,true,g);mesh(new THREE.BoxGeometry(1.7,1.55,2),w,1.45,1.6,0,0,true,g);
     mesh(new THREE.BoxGeometry(.05,.8,1.85),vglass,2.32,1.95,0,-0,false,g).rotation.z=-.25;[-1,1].forEach(s=>mesh(new THREE.BoxGeometry(1,.6,.03),vglass,1.55,1.95,s*1.01,0,false,g));
     mesh(new THREE.BoxGeometry(3.6,.12,2.05),M.dark,-1.55,1.0,0,0,true,g);mesh(boxM(3.6,1.95,2.05),tent,-1.55,2.05,0,0,true,g);mesh(new THREE.BoxGeometry(.12,.3,2),M.dark,3.0,.7,0,0,true,g);
     [[2.05,.36],[-2.0,.36]].forEach(([x,r])=>[-1,1].forEach(s=>wheel(g,x,s*.82,r,.24)));colG(g)}
   {// Минитрактор с сеялкой
-    const g=grp(70,47,180),red=paint(0xc0281f);
+    const g=grp(101,101,180),red=paint(0xc0281f);
     mesh(new THREE.BoxGeometry(1.4,.7,.8),red,.5,1,0,0,true,g);mesh(new THREE.BoxGeometry(.9,.35,1),M.dark,-.4,.95,0,0,true,g);mesh(new THREE.BoxGeometry(.4,.1,.45),M.dark,-.4,1.3,0,0,true,g);mesh(new THREE.BoxGeometry(.1,.45,.4),M.dark,-.6,1.55,0,0,true,g);
     [-1,1].forEach(s=>mesh(new THREE.BoxGeometry(.06,1.4,.06),M.dark,-.75,1.75,s*.55,0,true,g));mesh(new THREE.BoxGeometry(.06,.06,1.16),M.dark,-.75,2.45,0,0,true,g);mesh(new THREE.CylinderGeometry(.03,.03,.5),M.dark,.1,1.5,0,0,false,g).rotation.z=.6;
     [-1,1].forEach(s=>{wheel(g,-.5,s*.62,.62,.32);wheel(g,.95,s*.5,.36,.18)});
     const sg=new THREE.Group();sg.position.set(-1.8,0,0);g.add(sg);mesh(new THREE.BoxGeometry(.25,.15,2),M.dark,0,.55,0,0,true,sg);mesh(new THREE.BoxGeometry(.8,.1,.12),M.dark,.5,.55,0,0,true,sg);
     [-.7,0,.7].forEach(z=>{mesh(new THREE.BoxGeometry(.5,.55,.5),paint(0x2f7a3e),-.05,1.0,z,0,true,sg);mesh(new THREE.CylinderGeometry(.18,.18,.04,14).rotateX(Math.PI/2),M.steel,-.2,.2,z,0,true,sg)});colG(g)}
   {// Уборочный модуль (жатка)
-    const g=grp(87,35,0),y=paint(0xd9a21f);mesh(new THREE.BoxGeometry(2.8,.12,1.1),y,0,.5,0,0,true,g);mesh(new THREE.BoxGeometry(2.8,.7,.08),y,0,.85,-.55,0,true,g);[-1,1].forEach(s=>mesh(new THREE.BoxGeometry(.06,.8,1.1),y,s*1.4,.85,0,0,true,g));
+    const g=grp(109,100,0),y=paint(0xd9a21f);mesh(new THREE.BoxGeometry(2.8,.12,1.1),y,0,.5,0,0,true,g);mesh(new THREE.BoxGeometry(2.8,.7,.08),y,0,.85,-.55,0,true,g);[-1,1].forEach(s=>mesh(new THREE.BoxGeometry(.06,.8,1.1),y,s*1.4,.85,0,0,true,g));
     mesh(new THREE.CylinderGeometry(.35,.35,2.7,10,1,true).rotateZ(Math.PI/2),new THREE.MeshStandardMaterial({color:0xb52b1f,wireframe:true}),0,1.2,.15,0,false,g);for(let x=-1.3;x<=1.3;x+=.13)mesh(new THREE.ConeGeometry(.03,.15,4).rotateX(Math.PI/2),M.steel,x,.52,.6,0,false,g);colG(g)}
 
   // ===== Power line along the road + drop to КТП and building
   {const poles=[],wires=[];const POLE=mergeGeometries([new THREE.BoxGeometry(.26,10,.26).translate(0,5,0),new THREE.BoxGeometry(2.4,.12,.12).translate(0,9.4,0),...[-1,0,1].map(o=>new THREE.CylinderGeometry(.05,.07,.22,8).translate(o,9.56+(o?0:.0),0))].map(g=>g.index?g.toNonIndexed():g));
     const addPole=(x,z,ry,push=true)=>{if(push)poles.push([X(x),Z(z),ry]);return [-1,0,1].map(o=>V3(X(x)+Math.cos(ry)*o,9.66,Z(z)-Math.sin(ry)*o))};
     const cat=(a,b,sag=.7)=>{const n=12;for(let i=0;i<n;i++){const t0=i/n,t1=(i+1)/n,p=t=>V3(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t-sag*4*t*(1-t),a.z+(b.z-a.z)*t);const p0=p(t0),p1=p(t1);wires.push(p0.x,p0.y,p0.z,p1.x,p1.y,p1.z)}};
-    let prev=null;for(const x of [-300,-255,-210,-165,-120,-75,-30,13,58,103,148,175]){const cur=addPole(x,-14,Math.PI/2);if(prev)cur.forEach((p,i)=>cat(prev[i],p));prev=cur}
+    let prev=null;for(const x of [-300,-255,-210,-165,-120,-75,-30,15,55,95,135,175]){const cur=addPole(x,.5,Math.PI/2);if(prev)cur.forEach((p,i)=>cat(prev[i],p));prev=cur}
     let pv=null;for(let z=-900;z<=1400;z+=50){const cur=addPole(192,z,0);if(pv)cur.forEach((p,i)=>cat(pv[i],p));pv=cur}
-    const a=addPole(58,-14,Math.PI/2,false),b=addPole(60.5,1.5,Math.PI/2);a.forEach((p,i)=>cat(p,b[i],.4));b.forEach((p,i)=>cat(p,V3(X(58)+(i-1)*.5,2.4,Z(5)),.2));cat(b[1],V3(X(35.2),4.3,Z(24)),.5);
+    const a=addPole(95,.5,Math.PI/2,false),b=addPole(97,44,Math.PI/2);a.forEach((p,i)=>cat(p,b[i],.4));b.forEach((p,i)=>cat(p,V3(X(94)+(i-1)*.5,2.4,Z(46)),.2));cat(b[1],V3(X(81.2),4.3,Z(74)),.5);
     const im=new THREE.InstancedMesh(POLE,M.pole,poles.length),m4=new THREE.Matrix4(),q=new THREE.Quaternion();poles.forEach((p,i)=>{q.setFromAxisAngle(V3(0,1,0),p[2]);m4.compose(V3(p[0],0,p[1]),q,V3(1,1,1));im.setMatrixAt(i,m4)});im.castShadow=true;im.computeBoundingSphere();scene.add(im);
     const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(wires,3));scene.add(new THREE.LineSegments(wg,new THREE.LineBasicMaterial({color:0x2a2a2a})));
     poles.forEach(p=>col(p[0]-.2,p[1]-.2,p[0]+.2,p[1]+.2))}
@@ -430,19 +431,61 @@ float hh=position.y*position.y;float ww=sin(uTime*1.6+ip.x*.13+ip.y*.09)*.6+sin(
   // fences
   function fence(x1,z1,x2,z2,h=2){const len=Math.hypot(x2-x1,z2-z1);if(len<.5)return;const g=uvM(new THREE.PlaneGeometry(len,h),len,h);mesh(g,M.chain,(x1+x2)/2,h/2,(z1+z2)/2,-Math.atan2(z2-z1,x2-x1),false);
     const ry=-Math.atan2(z2-z1,x2-x1);fr.push([(x1+x2)/2,h,(z1+z2)/2,len,.05,.05,ry]);const np=Math.ceil(len/3);for(let i=0;i<=np;i++){const t=i/np;fr.push([x1+(x2-x1)*t,h/2,z1+(z2-z1)*t,.07,h,.07])}}
-  {const P0=R(0,0,135,311);fence(P0.x1,P0.z1,X(44),P0.z1);fence(X(52),P0.z1,P0.x2,P0.z1);fence(P0.x2,P0.z1,P0.x2,P0.z2);fence(P0.x2,P0.z2,P0.x1,P0.z2);fence(P0.x1,P0.z2,P0.x1,P0.z1);
-    [44,52].forEach(x=>put(.3,3,.3,M.steel,x,1.5,0));{const t=textTex(['АГРОБИОСТАНЦИЯ'],1024,220,'#1f5a35','#fff',110);const sm=new THREE.MeshStandardMaterial({map:t});mesh(new THREE.PlaneGeometry(8.4,1.8),sm,X(48),4,Z(0)+.03,0,false);mesh(new THREE.PlaneGeometry(8.4,1.8),sm,X(48),4,Z(0)-.03,Math.PI,false);put(8.6,.2,.2,M.steel,48,3,0)}
-    put(6,1.8,.06,M.chain,38,.9,1.2)}
-  {const mx=8,mz=12;const a=R(mx-3.5,mz-3.5,mx+3.5,mz+3.5);fence(a.x1,a.z1,a.x2,a.z1);fence(a.x2,a.z1,a.x2,a.z2);fence(a.x2,a.z2,a.x1,a.z2);fence(a.x1,a.z2,a.x1,a.z1)}
+  {const P0=R(29,42,115,303);fence(P0.x1,P0.z1,X(82),P0.z1);fence(X(90),P0.z1,P0.x2,P0.z1);fence(P0.x2,P0.z1,P0.x2,P0.z2);fence(P0.x2,P0.z2,P0.x1,P0.z2);fence(P0.x1,P0.z2,P0.x1,P0.z1);
+    [82,90].forEach(x=>put(.3,3,.3,M.steel,x,1.5,42));{const t=textTex(['АГРОБИОСТАНЦИЯ'],1024,220,'#1f5a35','#fff',110);const sm=new THREE.MeshStandardMaterial({map:t});mesh(new THREE.PlaneGeometry(8.4,1.8),sm,X(86),4,Z(42)+.03,0,false);mesh(new THREE.PlaneGeometry(8.4,1.8),sm,X(86),4,Z(42)-.03,Math.PI,false);put(8.6,.2,.2,M.steel,86,3,42)}
+    put(6,1.8,.06,M.chain,76,.9,43.2)}
+  {const mx=34,mz=48;const a=R(mx-3.5,mz-3.5,mx+3.5,mz+3.5);fence(a.x1,a.z1,a.x2,a.z1);fence(a.x2,a.z1,a.x2,a.z2);fence(a.x2,a.z2,a.x1,a.z2);fence(a.x1,a.z2,a.x1,a.z1)}
 
+
+  // ===== Existing context: trade house «Мұқаншы», football pitch, hangar, small building
+  status('Строю окружение…');await tick();
+  {const car=(x,z,deg,col)=>{const g=grp(x,z,deg),b=new THREE.MeshStandardMaterial({color:col,roughness:.22,metalness:.55}),gl=new THREE.MeshStandardMaterial({color:0x151b20,roughness:.08,metalness:.9});
+      mesh(new RoundedBoxGeometry(4.5,.7,1.82,3,.22),b,0,.62,0,0,true,g);mesh(new RoundedBoxGeometry(2.5,.62,1.58,3,.25),gl,-.25,1.18,0,0,true,g);mesh(new RoundedBoxGeometry(2.1,.1,1.5,2,.05),b,-.3,1.5,0,0,true,g);
+      [[-1.45,.83],[1.45,.83],[-1.45,-.83],[1.45,-.83]].forEach(([a,c])=>{const w=mesh(new THREE.CylinderGeometry(.34,.34,.22,18),M.dark,a,.34,c,0,true,g);w.rotation.x=Math.PI/2});
+      [.6,-.6].forEach(c=>{mesh(boxM(.04,.12,.32),new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xfff3d6,emissiveIntensity:.3}),2.25,.78,c,0,false,g)})};
+    // siding facade texture (beige panels with dark windows), bay 4 m × floor 3.6 m
+    const W=512,H=461,c=cv(W,H),g=c.getContext('2d');g.fillStyle='#D8C6A2';g.fillRect(0,0,W,H);for(let y=0;y<H;y+=11){g.fillStyle='rgba(120,100,70,.16)';g.fillRect(0,y,W,1.5);g.fillStyle='rgba(255,255,255,.18)';g.fillRect(0,y+2,W,1)}
+    const p=W/4,ww=1.5*p,wh=1.45*p,wx=(W-ww)/2,wy=H-1*p-wh;g.fillStyle='#EFE8D8';g.fillRect(wx-14,wy-14,ww+28,wh+28);g.fillStyle='#2B2E31';g.fillRect(wx-5,wy-5,ww+10,wh+10);
+    const gr=g.createLinearGradient(wx,wy,wx+ww,wy+wh);gr.addColorStop(0,'#6E8796');gr.addColorStop(.5,'#26323B');gr.addColorStop(1,'#3E5262');g.fillStyle=gr;g.fillRect(wx,wy,ww,wh);g.fillStyle='#2B2E31';g.fillRect(wx+ww/2-3,wy,6,wh);
+    const sid=new THREE.MeshStandardMaterial({map:T(c,[4,3.6]),roughness:.7});
+    const tx0=92,tx1=116,tz0=14,tz1=30,Ht=7.2,cxT=(tx0+tx1)/2,czT=(tz0+tz1)/2;
+    mesh(boxM(tx1-tx0,Ht,tz1-tz0),sid,X(cxT),Ht/2,Z(czT));col(X(tx0),Z(tz0),X(tx1),Z(tz1));
+    const fas=new THREE.MeshStandardMaterial({color:0x1d2a28,roughness:.45,metalness:.5});mesh(boxM(tx1-tx0+.5,1.5,tz1-tz0+.5),fas,X(cxT),Ht+.75,Z(czT));
+    const letters=(txt,w,h,x,y,z,ry,fs)=>{const cc=cv(1024,Math.round(1024*h/w)),gg=cc.getContext('2d');gg.fillStyle='#F6F6F2';let f=fs;do{gg.font=`800 ${f}px Manrope,Arial,sans-serif`;f-=4}while(gg.measureText(txt).width>960&&f>20);gg.textAlign='center';gg.textBaseline='middle';gg.shadowColor='rgba(0,0,0,.35)';gg.shadowBlur=6;gg.fillText(txt,512,cc.height/2+4);
+      const t=new THREE.CanvasTexture(cc);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANI;mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:t,transparent:true,roughness:.4,emissive:0xffffff,emissiveIntensity:.08}),X(x),y,Z(z),ry,false)};
+    letters('МҰҚАНШЫ',9,1.3,99,Ht+.75,tz0-.27,Math.PI,190);letters('ТОРГОВЫЙ ДОМ',8,1,111,Ht+.72,tz0-.27,Math.PI,150);
+    put(5.4,.9,2.4,fas,100,3.45,tz0-1.2);[97.6,102.4].forEach(x=>put(.12,3.1,.12,fas,x,1.55,tz0-2.25));letters('ҚОШ КЕЛДІҢІЗДЕР',5,.6,100,3.45,tz0-2.42,Math.PI,120);
+    put(2.6,2.4,.08,M.win,100,1.2,tz0-.04);put(30,.12,.12,M.steel,104,.9,tz0-3.2);
+    // parked cars
+    car(97,10.2,90,'#E8E8E6');car(100,10.2,90,'#2E3A33');car(106,10.4,90,'#B9AC8E');car(112,10.2,90,'#8B1E1E');
+    // string lights to the pitch
+    {const pts=[],bulbs=[],a=V3(X(92),7.4,Z(14)),b=V3(X(78),6,Z(16));for(let i=0;i<=24;i++){const t=i/24,p=V3(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t-1.2*4*t*(1-t),a.z+(b.z-a.z)*t);bulbs.push(p);if(i)pts.push(bulbs[i-1].x,bulbs[i-1].y,bulbs[i-1].z,p.x,p.y,p.z)}
+      const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));scene.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x2a2a2a})));
+      const bm=new THREE.MeshStandardMaterial({color:0xfff1d0,emissive:0xffd890,emissiveIntensity:.6}),bg=new THREE.SphereGeometry(.07,8,6);bulbs.forEach(p=>{const m=new THREE.Mesh(bg,bm);m.position.copy(p).add(V3(0,-.12,0));scene.add(m)})}}
+  {// football pitch with 5.5 m green mesh fence, turf and lights
+    const px0=34,px1=78,pz0=15,pz1=39,c=cv(1024,560),g=c.getContext('2d');for(let i=0;i<14;i++){g.fillStyle=i%2?'#3E8A3C':'#46953F';g.fillRect(i*1024/14,0,1024/14+1,560)}
+    g.strokeStyle='#F1F1EA';g.lineWidth=5;const k=1024/44;g.strokeRect(1.5*k,1.5*k,41*k,21*k);g.beginPath();g.moveTo(22*k,1.5*k);g.lineTo(22*k,22.5*k);g.stroke();g.beginPath();g.arc(22*k,12*k,4*k,0,7);g.stroke();g.strokeRect(1.5*k,6*k,6*k,12*k);g.strokeRect(36.5*k,6*k,6*k,12*k);
+    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANI;const r=R(px0,pz0,px1,pz1),pg=new THREE.PlaneGeometry(r.w,r.d);pg.rotateX(-Math.PI/2);mesh(pg,new THREE.MeshStandardMaterial({map:t,roughness:.85}),r.x,.035,r.z,0,false);hard.push([r.x1,r.z1,r.x2,r.z2]);
+    const gm=M.chain.clone();gm.color.set(0x2E9A62);const post=new THREE.MeshStandardMaterial({color:0x2E8B57,roughness:.5,metalness:.3}),Hf=5.5;
+    const side=(x1,z1,x2,z2)=>{const len=Math.hypot(x2-x1,z2-z1),gg=uvM(new THREE.PlaneGeometry(len,Hf),len,Hf);mesh(gg,gm,X((x1+x2)/2),Hf/2,Z((z1+z2)/2),-Math.atan2(z2-z1,x2-x1),false);const n=Math.ceil(len/3);for(let i=0;i<=n;i++){const q=i/n;put(.09,Hf,.09,post,x1+(x2-x1)*q,Hf/2,z1+(z2-z1)*q,0,true)}
+      put(len,.07,.07,post,(x1+x2)/2,Hf,(z1+z2)/2,-Math.atan2(z2-z1,x2-x1),false);col(X(Math.min(x1,x2))-.1,Z(Math.min(z1,z2))-.1,X(Math.max(x1,x2))+.1,Z(Math.max(z1,z2))+.1)};
+    side(px0-1,pz0-1,px1+1,pz0-1);side(px1+1,pz0-1,px1+1,pz1+1);side(px1+1,pz1+1,px0-1,pz1+1);side(px0-1,pz1+1,px0-1,pz0-1);
+    [px0+1.5,px1-1.5].forEach(x=>{put(.1,2,.1,M.whiteF,x,1,23.5);put(.1,2,.1,M.whiteF,x,1,30.5);put(.1,.1,7.1,M.whiteF,x,2,27)});
+    [[px0-1.5,pz0-1.5],[px0+22,pz0-1.5],[px1+1.5,pz0-1.5],[px0-1.5,pz1+1.5],[px0+22,pz1+1.5],[px1+1.5,pz1+1.5]].forEach(([x,z])=>{put(.16,8.5,.16,M.steel,x,4.25,z);put(.6,.18,.3,M.dark,x+(z<27?0:0),8.5,z+(z<27?.5:-.5))})}
+  {// existing hangar (right after the gate) and small one-storey building (left)
+    const hx=55,hz=54.5,hw=20,hd=19,E=6,RI=2,g=new THREE.Group();g.position.set(X(hx),0,Z(hz));scene.add(g);const wall=M.metalWall.clone();wall.color.set(0xD9D2C2);
+    mesh(boxM(hw,E,hd),wall,0,E/2,0,0,true,g);const run=hd/2,len=Math.hypot(run,RI),ang=Math.atan2(RI,run),rf=roofC(0x8E5B45);[1,-1].forEach(s=>{const m=mesh(boxM(hw+.8,.15,len+.6),rf,0,E+RI/2,s*run/2,0,true,g);m.rotation.x=s*ang});
+    const sh=new THREE.Shape();sh.moveTo(-hd/2,0);sh.lineTo(hd/2,0);sh.lineTo(0,RI);const gw=wall.clone();gw.side=THREE.DoubleSide;[-1,1].forEach(s=>mesh(new THREE.ShapeGeometry(sh),gw,s*hw/2,E,0,Math.PI/2,true,g));
+    mesh(boxM(.3,4.5,5),M.door,hw/2+.05,2.25,-3,0,true,g);col(X(hx-hw/2),Z(hz-hd/2),X(hx+hw/2),Z(hz+hd/2));
+    const vx=103,vz=48.5,vw=10,vd=7;mesh(boxM(vw,3,vd),M.facade,X(vx),1.5,Z(vz));mesh(boxM(vw+.3,.45,vd+.3),M.plinth,X(vx),.22,Z(vz));mesh(hipRoof(vw,vd,1.4,.5),roofC(0x6B7A86),X(vx),3,Z(vz));put(.9,2,.06,M.door,vx-3,1,vz+vd/2+.03);col(X(vx-vw/2),Z(vz-vd/2),X(vx+vw/2),Z(vz+vd/2))}
   // ===== Village context
   status('Строю окружение…');await tick();
   {const wallM=[0xf1e8d8,0xe6efe9,0xefe1cf,0xdfe7f0].map(c=>{const m=M.facade.clone();m.color.set(c);return m}),roofs=[0x3d6b9a,0x2f6e4f,0x8a3b2e,0x6b4a3a,0x5c6a75].map(roofC),fenceM=[0x7a8a6a,0x8a6f55,0x6d7f99].map(c=>{const m=M.metalWall.clone();m.color.set(c);return m});
     const house=(x,z,w,d,face)=>{mesh(boxM(w,3.2,d),pick(wallM),X(x),1.6,Z(z));mesh(boxM(w+.3,.5,d+.3),M.plinth,X(x),.25,Z(z));mesh(hipRoof(w,d,2,.6),pick(roofs),X(x),3.2,Z(z));col(X(x-w/2),Z(z-d/2),X(x+w/2),Z(z+d/2))};
-    for(let z=10;z<330;z+=30){if(rnd()<.1)continue;house(-24,z,10,12);const f=pick(fenceM);mesh(boxM(.06,2,26),f,X(-11),1,Z(z),0,true);col(X(-11.1),Z(z-13),X(-10.9),Z(z+13));
-      flat(R(-80,z-12,-34,z+12),M.soil,.012,true);for(let k=0;k<2;k++)tree(pick(['broad','broad','poplar']),rr(-78,-40),z+rr(-11,11),rr(6,10),pick(['#7caa50','#88b25a','#6e9e4a']))}
-    for(const zr of [-30,-68])for(let x=-300;x<160;x+=34){if(rnd()<.15)continue;house(x,zr,11,9);tree('broad',x+rr(-12,12),zr+rr(8,14),rr(6,10),'#80ac54')}
-    for(let z=20;z<320;z+=44){house(163,z,10,11);mesh(boxM(.06,2,24),pick(fenceM),X(151),1,Z(z),0,true);tree('broad',rr(152,156),z+rr(-10,10),rr(6,9),'#84ae56')}
+    for(let z=45;z<330;z+=30){if(rnd()<.1)continue;house(8,z,10,12);const f=pick(fenceM);mesh(boxM(.06,2,26),f,X(19.5),1,Z(z),0,true);col(X(19.4),Z(z-13),X(19.6),Z(z+13));
+      flat(R(-48,z-12,-2,z+12),M.soil,.012,true);for(let k=0;k<2;k++)tree(pick(['broad','broad','poplar']),rr(-46,-6),z+rr(-11,11),rr(6,10),pick(['#7caa50','#88b25a','#6e9e4a']))}
+    for(const zr of [-20,-56])for(let x=-300;x<170;x+=34){if(rnd()<.15)continue;house(x,zr,11,9);tree('broad',x+rr(-12,12),zr+rr(8,14),rr(6,10),'#80ac54')}
+    for(let z=60;z<320;z+=44){house(132,z,10,11);mesh(boxM(.06,2,24),pick(fenceM),X(124.5),1,Z(z),0,true);tree('broad',rr(139,146),z+rr(-10,10),rr(6,9),'#84ae56')}
     for(let i=0;i<180;i++){const x=rr(205,900),z=rr(-500,900);if(x>210&&x<275&&z>95&&z<155)continue;tree('bush',x,z,rr(.7,1.5),pick(['#9a9a62','#8c9358','#a6a06c']),1.2)}
     // substation
     const sr=R(215,100,270,150);flat(sr,M.grav,.02);fence(sr.x1,sr.z1,sr.x2,sr.z1,2.5);fence(sr.x2,sr.z1,sr.x2,sr.z2,2.5);fence(sr.x2,sr.z2,sr.x1,sr.z2,2.5);fence(sr.x1,sr.z2,sr.x1,sr.z1,2.5);
@@ -477,17 +520,18 @@ float sw=sin(uTime*1.3+ip.x*.21+ip.y*.17+position.y*4.)*.01*position.y;transform
   greenPlants.forEach(([x,z,h])=>tree('tomato',x,z,h,'#7fb05a',1));
   // nursery: saplings (west) + ornamental shrubs (east)
   const pal=[['young','#8cba5c'],['fir','#6f9a62'],['young','#c6c85c'],['poplar','#86b458'],['young','#b8584a'],['young','#9fc466'],['fir','#7aa46c'],['young','#e2c650'],['young','#cc8644']];
-  for(let x=8,ci=0;x<=60;x+=5,ci++){const [k,c]=pal[ci%pal.length],hb=rr(1.8,3.4);flat(R(x-.7,168,x+.7,218),M.soil,.021);for(let z=170;z<=216;z+=2.6)tree(k,x+rr(-.1,.1),z,hb*rr(.85,1.15),c,k==='poplar'?.9:.8)}
+  for(let x=34,ci=0;x<=65;x+=5,ci++){const [k,c]=pal[ci%pal.length],hb=rr(1.8,3.4);flat(R(x-.7,181,x+.7,225),M.soil,.021);for(let z=183;z<=223;z+=2.6)tree(k,x+rr(-.1,.1),z,hb*rr(.85,1.15),c,k==='poplar'?.9:.8)}
   const bed=['#e690ba','#f4f2ea','#a070b2','#b8d86c','#d65e50','#74aa58','#f2cf56','#8cba5e'];
-  for(let x=76,ci=0;x<=128;x+=4.5,ci++){const c=bed[ci%bed.length];flat(R(x-.9,168,x+.9,218),M.soil,.021);for(let z=170;z<=216;z+=2.1)tree('bush',x+rr(-.1,.1),z,rr(.7,1.1),c,1)}
+  for(let x=79,ci=0;x<=111;x+=4.5,ci++){const c=bed[ci%bed.length];flat(R(x-.9,181,x+.9,225),M.soil,.021);for(let z=183;z<=223;z+=2.1)tree('bush',x+rr(-.1,.1),z,rr(.7,1.1),c,1)}
   // windbreaks (NW/NE winds) and yard trees
-  for(let z=4;z<308;z+=z<92?4.5:6.5)tree(z<92?'poplar':pick(['broad','poplar']),3.5+rr(-.6,.6),z,rr(12,19),pick(['#76a24c','#84ae56','#90b65e','#6c9846']),.85);
-  for(let z=6;z<308;z+=7)tree(pick(['broad','poplar']),131.5+rr(-.6,.6),z,rr(10,16),pick(['#76a24c','#84ae56','#6c9846']),.85);
-  for(let x=8;x<130;x+=7)tree('broad',x,308.5+rr(-.5,.5),rr(9,14),pick(['#76a24c','#84ae56']),.9);
-  for(let x=14;x<130;x+=9){if(x>36&&x<64)continue;tree(pick(['broad','fir']),x,3.5,rr(7,12),pick(['#7caa50','#88b25a']),.9)}
-  [[12,40],[40,62],[62,58],[86,62],[106,16],[28,84],[80,86],[110,84]].forEach(([x,z])=>tree('broad',x,z,rr(7,11),pick(['#7caa50','#88b25a','#6e9e4a'])));
-  for(let x=15;x<=40;x+=1.3)tree('bush',x,34.5,rr(.8,1),'#74a250',1);
-  tree('bush',33.6,25.8,.9,'#6fa04c',.8);
+  for(let z=46;z<300;z+=z<110?4.5:6.5)tree(z<110?'poplar':pick(['broad','poplar']),30.5+rr(-.6,.6),z,rr(12,19),pick(['#76a24c','#84ae56','#90b65e','#6c9846']),.85);
+  for(let z=48;z<300;z+=7)tree(pick(['broad','poplar']),114+rr(-.6,.6),z,rr(10,16),pick(['#76a24c','#84ae56','#6c9846']),.85);
+  for(let x=33;x<114;x+=7)tree('broad',x,301.5+rr(-.5,.5),rr(9,14),pick(['#76a24c','#84ae56']),.9);
+  for(let x=33;x<114;x+=9){if((x>40&&x<68)||(x>76&&x<100))continue;tree(pick(['broad','fir']),x,43.5,rr(7,12),pick(['#7caa50','#88b25a']),.9)}
+  for(let i=0;i<26;i++)tree(pick(['broad','broad','poplar']),rr(34,62),rr(86,130),rr(9,15),pick(['#7caa50','#88b25a','#6e9e4a']));
+  [[100,60],[110,72],[96,80],[78,110]].forEach(([x,z])=>tree('broad',x,z,rr(7,11),pick(['#7caa50','#88b25a','#6e9e4a'])));
+  for(let x=63;x<=80;x+=1.3)tree('bush',x,82.5,rr(.8,1),'#74a250',1);
+  tree('bush',79.6,75.8,.9,'#6fa04c',.8);
 
   // ---------- distant mountains
   {const pos=[],colr=[],idx=[],N=360,ph=[...Array(6)].map(()=>rr(0,6.28));const cR=new THREE.Color('#a3b3c4'),cR2=new THREE.Color('#93a5b8'),cF=new THREE.Color('#9fb1bd'),cS=new THREE.Color('#e6edf4');
@@ -530,9 +574,9 @@ function label(text,px,py,h,maxD=1e9){const c=cv(64,64),g=c.getContext('2d'),f='
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,fog:false,depthWrite:false,toneMapped:false}));s.position.set(X(px),h,Z(py));s.userData.a=w/88;s.userData.maxD=maxD;s.renderOrder=5;scene.add(s);labels.push(s)}
 
 // ---------- controls
-const P=new THREE.Vector3(X(67.5),150,Z(-110));let yaw=Math.PI,pitch=-.62,fly=true;const keys={};let bob=0;
+const P=new THREE.Vector3(X(72),150,Z(-90));let yaw=Math.PI,pitch=-.62,fly=true;const keys={};let bob=0;
 function setMode(f){fly=f;$('bMode').textContent=fly?'Режим: полёт':'Режим: ходьба';$('bMode').classList.toggle('on',fly);if(!fly)P.y=1.7}
-const TP=[['Въезд на агробиостанцию','gate',48,-7,180,0],['Лабораторно-производственное помещение','labout',46,24,90,0],['Внутри: коридор','labin',34.3,24,90,0],['Склад / гараж','garage',67,48,0,0],['Теплица (внутри)','gh',122.5,63,0,0],['Скважина и резервуар','well',90,56,-30,0],['Экспериментальный участок','exp',67.5,96,180,0],['Питомник','nursery',68,166,180,0],['Производственное поле','field',68,223,180,0],['Обзор с высоты','air',67.5,-110,180,1]];
+const TP=[['Въезд на агробиостанцию','gate',86,22,180,0],['Торговый дом «Мұқаншы»','trade',100,4,180,0],['Футбольное поле','pitch',86,12,100,0],['Лабораторно-производственное помещение','labout',88,74,90,0],['Внутри: коридор','labin',80.3,74,90,0],['Склад / гараж','garage',101,112,0,0],['Теплица (внутри)','gh',107.5,147,0,0],['Артезианская скважина','well',60,177,0,0],['Экспериментальный участок','exp',83,104.5,180,0],['Питомник','nursery',72,181,180,0],['Производственное поле','field',72,228,180,0],['Обзор с высоты','air',72,-90,180,1]];
 function go(id){const t=TP.find(a=>a[1]===id);if(!t)return;if(t[5]){P.set(X(t[2]),150,Z(t[3]));yaw=Math.PI;pitch=-.62;setMode(true)}else{P.set(X(t[2]),1.7,Z(t[3]));yaw=THREE.MathUtils.degToRad(t[4]);pitch=-.03;setMode(false)}}
 TP.forEach(t=>{const o=document.createElement('option');o.value=t[1];o.textContent=t[0];$('sTp').appendChild(o)});
 $('sTp').onchange=e=>{go(e.target.value);e.target.value='';canvas.focus()};
@@ -595,7 +639,7 @@ function frame(){const dt=Math.min(clock.getDelta(),.05);WIND.value+=dt;
 // ---------- start
 (async()=>{try{await document.fonts.load('700 52px Manrope')}catch(_){}
   await loadTex();setTime(11.5);await build();updEnv();
-  [['Агробиостанция · лабораторно-производственное помещение',27.5,24,8],['Склад (гараж)',67,22,9],['Теплица',122.5,46,7.2,200],['Скважина и резервуар',100,44,9.5,140],['Септик и биотуалет',14,72,4.8,90],['Вышка связи 4G',8,12,29,220],['Экспериментальный участок',67.5,130,7],['Питомник',67.5,193,8],['Производственное поле',67.5,265,7],['ЛЭП и КТП',58,5,5.5,90],['Подстанция',242,125,9]].forEach(a=>label(...a));
+  [['Агробиостанция · лабораторно-производственное помещение',73.5,74,8],['Склад (гараж)',101,90,9],['Теплица',107.5,130,7.2,200],['Артезианская скважина · 350 м',60,165,9.5,160],['Септик и биотуалет',66,90,4.8,90],['Вышка связи 4G',34,48,29,220],['Экспериментальный участок',83,131,7],['Питомник',72,203,8],['Производственное поле',72,266,7],['Торговый дом «Мұқаншы»',104,22,11],['Футбольное поле',56,26,8],['Ангар (существующий)',55,54.5,9],['Времянка (существующая)',103,48.5,6],['ЛЭП и КТП',94,46,5.5,90],['Подстанция',242,125,9]].forEach(a=>label(...a));
   setQ(isTouch?'mid':'high');$('sQ').value=isTouch?'mid':'high';
   status('Готово');$('bWalk').disabled=$('bFly').disabled=false;requestAnimationFrame(frame);
   const close=()=>{$('start').style.display='none';canvas.focus();started=true;fc=0;fa=0};
